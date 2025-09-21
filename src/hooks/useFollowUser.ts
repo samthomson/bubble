@@ -45,9 +45,9 @@ export function useFollowUser() {
       return pubkeyToFollow;
     },
     onSuccess: () => {
-      // Invalidate follow-related queries
-      queryClient.invalidateQueries({ queryKey: ['network-discovery'] });
+      // Only invalidate my follows list, not the entire discovery
       queryClient.invalidateQueries({ queryKey: ['my-follows'] });
+      // The UI will handle hiding followed users via useIsFollowing hook
     },
   });
 }
@@ -88,8 +88,7 @@ export function useUnfollowUser() {
       return pubkeyToUnfollow;
     },
     onSuccess: () => {
-      // Invalidate follow-related queries
-      queryClient.invalidateQueries({ queryKey: ['network-discovery'] });
+      // Only invalidate my follows list, not the entire discovery
       queryClient.invalidateQueries({ queryKey: ['my-follows'] });
     },
   });

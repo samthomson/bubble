@@ -14,7 +14,7 @@ export function useMyFollows() {
       }
 
       const signal = AbortSignal.any([c.signal, AbortSignal.timeout(5000)]);
-      
+
       const followEvents = await nostr.query([{
         kinds: [3],
         authors: [user.pubkey],
@@ -35,8 +35,8 @@ export function useMyFollows() {
       return follows;
     },
     enabled: !!user?.pubkey,
-    staleTime: 30 * 1000, // 30 seconds
-    gcTime: 5 * 60 * 1000, // 5 minutes
+    staleTime: 5 * 60 * 1000, // 5 minutes - don't refetch too often
+    gcTime: 30 * 60 * 1000, // 30 minutes
   });
 }
 
