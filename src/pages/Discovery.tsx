@@ -8,13 +8,16 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Badge } from '@/components/ui/badge';
 import { RelaySelector } from '@/components/RelaySelector';
-import { Search, Users, Network, RefreshCw } from 'lucide-react';
+import { Progress } from '@/components/ui/progress';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Search, Users, Network, RefreshCw, Settings } from 'lucide-react';
 import { useState } from 'react';
 
 const Discovery = () => {
   const { user } = useCurrentUser();
   const [depth, setDepth] = useState(3);
-  const { data: discoveries, isLoading, error, refetch, isFetching } = useNetworkDiscovery(depth);
+  const [limit, setLimit] = useState(200);
+  const { data: discoveries, isLoading, error, refetch, isFetching, progress } = useNetworkDiscovery(depth, limit);
 
   useSeoMeta({
     title: 'Discover People - Nostr Discovery',
@@ -33,7 +36,7 @@ const Discovery = () => {
                   Find new people to follow based on your network connections
                 </p>
               </div>
-              
+
               <Card className="max-w-md mx-auto">
                 <CardHeader>
                   <CardTitle className="flex items-center space-x-2">
@@ -67,7 +70,7 @@ const Discovery = () => {
                 <span>Discover People</span>
               </h1>
               <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
-                Find new people to follow based on your network connections. 
+                Find new people to follow based on your network connections.
                 People with higher scores are followed by more people you follow.
               </p>
             </div>
@@ -75,7 +78,7 @@ const Discovery = () => {
             {/* Controls */}
             <div className="flex flex-wrap items-center justify-center gap-4">
               <div className="flex items-center space-x-2">
-                <span className="text-sm font-medium">Network Depth:</span>
+                <span className="text-sm font-medium">Depth:</span>
                 {[2, 3, 4].map((d) => (
                   <Button
                     key={d}
@@ -88,7 +91,23 @@ const Discovery = () => {
                   </Button>
                 ))}
               </div>
-              
+
+              <div className="flex items-center space-x-2">
+                <Settings className="h-4 w-4" />
+                <span className="text-sm font-medium">Limit:</span>
+                <Select value={limit.toString()} onValueChange={(value) => setLimit(parseInt(value))}>
+                  <SelectTrigger className="w-20">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="50">50</SelectItem>
+                    <SelectItem value="100">100</SelectItem>
+                    <SelectItem value="200">200</SelectItem>
+                    <SelectItem value="500">500</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
               <Button
                 variant="outline"
                 size="sm"
@@ -106,18 +125,53 @@ const Discovery = () => {
             </div>
           </div>
 
-          {/* Content */}
-          {isLoading ? (
-            <div className="space-y-6">
-              <div className="text-center space-y-2">
-                <div className="flex items-center justify-center space-x-2">
-                  <RefreshCw className="h-5 w-5 animate-spin" />
-                  <span className="text-lg font-medium">Analyzing your network...</span>
+          {/* Progress Display */}
+          {(isLoading || isFetching) && progress && (
+            <Card>
+              <CardContent className="py-6">
+                <div className="space-y-4">
+                  <div className="text-center">
+                    <div className="flex items-center justify-center space-x-2 mb-2">
+                      <RefreshCw className="h-5 w-5 animate-spin" />
+                      <span className="text-lg font-medium">Analyzing your network...</span>
+                    </div>
+                    <p className="text-sm text-muted-foreground mb-4">{progress.status}</p>
+                  </div>
+
+                  <div className="space-y-2">
+                    <div className="flex justify-between text-sm">
+                      <span>Level {progress.currentLevel} of {progress.totalLevels}</span>
+                      <span>{Math.round((progress.currentLevel / progress.totalLevels) * 100)}%</span>
+                    </div>
+                    <Progress value={(progress.currentLevel / progress.totalLevels) * 100} className="w-full" />
+                  </div>
+
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-center">
+                    <div>
+                      <p className="text-2xl font-bold text-primary">{progress.profilesAtLevel}</p>
+                      <p className="text-xs text-muted-foreground">Profiles this level</p>
+                    </div>
+                    <div>
+                      <p className="text-2xl font-bold text-primary">{progress.totalProfilesProcessed}</p>
+                      <p className="text-xs text-muted-foreground">Total processed</p>
+                    </div>
+                    <div>
+                      <p className="text-2xl font-bold text-primary">{progress.discoveredSoFar}</p>
+                      <p className="text-xs text-muted-foreground">Discovered so far</p>
+                    </div>
+                    <div>
+                      <p className="text-2xl font-bold text-primary">{limit}</p>
+                      <p className="text-xs text-muted-foreground">Result limit</p>
+                    </div>
+                  </div>
                 </div>
-                <p className="text-sm text-muted-foreground">
-                  This may take a moment as we explore {depth} levels deep
-                </p>
-              </div>
+              </CardContent>
+            </Card>
+          )}
+
+          {/* Content */}
+          {isLoading || isFetching ? (
+            <div className="space-y-6">
               <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
                 {Array.from({ length: 6 }, (_, i) => (
                   <Card key={i}>
@@ -167,7 +221,7 @@ const Discovery = () => {
                   <div className="space-y-2">
                     <p className="text-lg font-medium">No discoveries found</p>
                     <p className="text-sm text-muted-foreground">
-                      You might not be following anyone yet, or your network might be small. 
+                      You might not be following anyone yet, or your network might be small.
                       Try following some people first, or switch to a different relay.
                     </p>
                   </div>
@@ -178,10 +232,15 @@ const Discovery = () => {
           ) : (
             <div className="space-y-6">
               {/* Stats */}
-              <div className="text-center">
+              <div className="text-center space-y-2">
                 <Badge variant="secondary" className="text-base px-4 py-2">
                   Found {discoveries.length} potential follows
                 </Badge>
+                {discoveries.length === limit && (
+                  <p className="text-sm text-muted-foreground">
+                    Showing top {limit} results. Increase limit to see more.
+                  </p>
+                )}
               </div>
 
               {/* Results Grid */}
@@ -192,6 +251,7 @@ const Discovery = () => {
                     pubkey={discovery.pubkey}
                     score={discovery.score}
                     mutualConnections={discovery.mutualConnections}
+                    connectionsByLevel={discovery.connectionsByLevel}
                     onFollow={() => {
                       // Refresh the discoveries after following someone
                       setTimeout(() => refetch(), 1000);

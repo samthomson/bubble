@@ -1,26 +1,31 @@
 import { useAuthor } from '@/hooks/useAuthor';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { useFollowUser } from '@/hooks/useFollowUser';
+import { useIsFollowing } from '@/hooks/useMyFollows';
 import { genUserName } from '@/lib/genUserName';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
-import { Users } from 'lucide-react';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
+import { Users, ChevronDown } from 'lucide-react';
 import { useState } from 'react';
 
 interface DiscoveredPersonProps {
   pubkey: string;
   score: number;
   mutualConnections: string[];
+  connectionsByLevel: Record<number, string[]>;
   onFollow?: () => void;
 }
 
-export function DiscoveredPerson({ pubkey, score, mutualConnections, onFollow }: DiscoveredPersonProps) {
+export function DiscoveredPerson({ pubkey, score, mutualConnections, connectionsByLevel, onFollow }: DiscoveredPersonProps) {
   const author = useAuthor(pubkey);
   const { user } = useCurrentUser();
   const { mutate: followUser, isPending: isFollowing } = useFollowUser();
-  const [isFollowed, setIsFollowed] = useState(false);
+  const isAlreadyFollowing = useIsFollowing(pubkey);
+  const [justFollowed, setJustFollowed] = useState(false);
+  const [isExpanded, setIsExpanded] = useState(false);
 
   const metadata = author.data?.metadata;
   const displayName = metadata?.display_name || metadata?.name || genUserName(pubkey);
@@ -31,7 +36,7 @@ export function DiscoveredPerson({ pubkey, score, mutualConnections, onFollow }:
   const handleFollow = () => {
     followUser(pubkey, {
       onSuccess: () => {
-        setIsFollowed(true);
+        setJustFollowed(true);
         onFollow?.();
       },
       onError: (error) => {
@@ -39,6 +44,8 @@ export function DiscoveredPerson({ pubkey, score, mutualConnections, onFollow }:
       }
     });
   };
+
+  const isFollowed = isAlreadyFollowing || justFollowed;
 
   // Get first few mutual connections for display
   const displayMutuals = mutualConnections.slice(0, 3);
@@ -73,21 +80,51 @@ export function DiscoveredPerson({ pubkey, score, mutualConnections, onFollow }:
           <p className="text-sm text-muted-foreground line-clamp-3">{bio}</p>
         )}
 
-        <div>
-          <p className="text-xs text-muted-foreground mb-2">
-            Followed by {score} {score === 1 ? 'person' : 'people'} you follow
-          </p>
-          <div className="flex flex-wrap gap-1">
-            {displayMutuals.map((mutualPubkey) => (
-              <MutualConnection key={mutualPubkey} pubkey={mutualPubkey} />
-            ))}
-            {mutualConnections.length > 3 && (
-              <Badge variant="outline" className="text-xs">
-                +{mutualConnections.length - 3} more
-              </Badge>
-            )}
-          </div>
-        </div>
+        <Collapsible open={isExpanded} onOpenChange={setIsExpanded}>
+          <CollapsibleTrigger className="w-full text-left">
+            <div className="flex items-center justify-between">
+              <p className="text-xs text-muted-foreground">
+                Followed by {score} {score === 1 ? 'person' : 'people'} in your network
+              </p>
+              <ChevronDown className={`h-3 w-3 transition-transform ${isExpanded ? 'rotate-180' : ''}`} />
+            </div>
+          </CollapsibleTrigger>
+
+          <CollapsibleContent className="space-y-3 mt-2">
+            {Object.entries(connectionsByLevel)
+              .sort(([a], [b]) => parseInt(a) - parseInt(b))
+              .map(([level, connections]) => (
+                <div key={level} className="space-y-2">
+                  <p className="text-xs font-medium text-muted-foreground">
+                    Level {level} ({connections.length} {connections.length === 1 ? 'connection' : 'connections'}):
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    {connections.slice(0, 5).map((mutualPubkey) => (
+                      <MutualConnection key={mutualPubkey} pubkey={mutualPubkey} showAvatar />
+                    ))}
+                    {connections.length > 5 && (
+                      <Badge variant="outline" className="text-xs">
+                        +{connections.length - 5} more
+                      </Badge>
+                    )}
+                  </div>
+                </div>
+              ))}
+          </CollapsibleContent>
+
+          {!isExpanded && (
+            <div className="flex flex-wrap gap-1 mt-2">
+              {displayMutuals.map((mutualPubkey) => (
+                <MutualConnection key={mutualPubkey} pubkey={mutualPubkey} />
+              ))}
+              {mutualConnections.length > 3 && (
+                <Badge variant="outline" className="text-xs">
+                  +{mutualConnections.length - 3} more
+                </Badge>
+              )}
+            </div>
+          )}
+        </Collapsible>
 
         <Button
           onClick={handleFollow}
@@ -102,10 +139,25 @@ export function DiscoveredPerson({ pubkey, score, mutualConnections, onFollow }:
   );
 }
 
-function MutualConnection({ pubkey }: { pubkey: string }) {
+function MutualConnection({ pubkey, showAvatar = false }: { pubkey: string; showAvatar?: boolean }) {
   const author = useAuthor(pubkey);
   const metadata = author.data?.metadata;
   const displayName = metadata?.display_name || metadata?.name || genUserName(pubkey);
+  const profileImage = metadata?.picture;
+
+  if (showAvatar) {
+    return (
+      <div className="flex items-center space-x-1 text-xs">
+        <Avatar className="h-5 w-5">
+          <AvatarImage src={profileImage} alt={displayName} />
+          <AvatarFallback className="text-xs">{displayName.slice(0, 1).toUpperCase()}</AvatarFallback>
+        </Avatar>
+        <span className="truncate max-w-20">
+          {displayName.length > 15 ? `${displayName.slice(0, 15)}...` : displayName}
+        </span>
+      </div>
+    );
+  }
 
   return (
     <Badge variant="outline" className="text-xs">
