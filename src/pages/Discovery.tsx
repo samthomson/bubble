@@ -100,13 +100,12 @@ const Discovery = () => {
                   value={limit}
                   onChange={(e) => {
                     const value = parseInt(e.target.value);
-                    if (!isNaN(value) && value > 0 && value <= 10000) {
+                    if (!isNaN(value) && value > 0) {
                       setLimit(value);
                     }
                   }}
-                  className="w-20"
+                  className="w-24"
                   min="1"
-                  max="10000"
                   step="1"
                 />
               </div>

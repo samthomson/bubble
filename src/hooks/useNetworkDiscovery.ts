@@ -32,7 +32,7 @@ export function useNetworkDiscovery(depth: number = 3, limit: number = 200) {
       }
 
       const signal = AbortSignal.any([c.signal, AbortSignal.timeout(30000)]);
-
+      
       // Reset progress
       setProgress({
         currentLevel: 0,
@@ -43,6 +43,7 @@ export function useNetworkDiscovery(depth: number = 3, limit: number = 200) {
         status: 'Getting your follow list...'
       });
 
+      // Step 1: Get my follow list
       const myFollowEvents = await nostr.query([{
         kinds: [3],
         authors: [user.pubkey],
@@ -64,91 +65,105 @@ export function useNetworkDiscovery(depth: number = 3, limit: number = 200) {
         return [];
       }
 
-      // Track all discovered pubkeys and their connection counts by level
-      const discoveredPubkeys = new Map<string, Map<number, Set<string>>>(); // pubkey -> level -> Set of people who follow them
-      let currentLevelPeople = new Set(myFollows); // People whose follow lists we're examining
+      console.log(`Starting discovery: You follow ${myFollows.size} people`);
+
+      // Track discovered people and WHO follows them (by level)
+      const discoveredPeople = new Map<string, Map<number, Set<string>>>();
+      
+      // Track what level each person is at
+      const levelMap = new Map<string, number>();
+      
+      // Your direct follows are at level 1
+      myFollows.forEach(pubkey => levelMap.set(pubkey, 1));
+      
       let totalProfilesProcessed = 0;
 
-      // Process each depth level
-      for (let level = 1; level <= depth; level++) {
-        if (currentLevelPeople.size === 0) break;
+      // Process each level
+      for (let currentLevel = 1; currentLevel <= depth; currentLevel++) {
+        // Get all people at this level
+        const peopleAtThisLevel = Array.from(levelMap.entries())
+          .filter(([_, level]) => level === currentLevel)
+          .map(([pubkey]) => pubkey);
 
-        setProgress({
-          currentLevel: level,
-          totalLevels: depth,
-          profilesAtLevel: currentLevelPeople.size,
-          totalProfilesProcessed,
-          discoveredSoFar: discoveredPubkeys.size,
-          status: `Analyzing level ${level}: ${currentLevelPeople.size} profiles...`
-        });
-
-        // Get follow lists for all people at current level
-        const followEvents = await nostr.query([{
-          kinds: [3],
-          authors: Array.from(currentLevelPeople),
-          limit: currentLevelPeople.size * 2 // Allow for some duplicates/multiple events per author
-        }], { signal });
-
-        console.log(`Level ${level}: Querying ${currentLevelPeople.size} people...`);
-        console.log(`Level ${level} sample people:`, Array.from(currentLevelPeople).slice(0, 3).map(p => p.slice(0, 8)));
-
-        console.log(`Level ${level}: Got ${followEvents.length} follow events`);
-
-        // Keep only the latest event per author
-        const latestEvents = new Map<string, typeof followEvents[0]>();
-        for (const event of followEvents) {
-          const existing = latestEvents.get(event.pubkey);
-          if (!existing || event.created_at > existing.created_at) {
-            latestEvents.set(event.pubkey, event);
-          }
+        if (peopleAtThisLevel.length === 0) {
+          console.log(`No people at level ${currentLevel}, stopping`);
+          break;
         }
 
-        const nextLevelPeople = new Set<string>(); // People to examine in the next level
-        totalProfilesProcessed += latestEvents.size;
+        setProgress({
+          currentLevel,
+          totalLevels: depth,
+          profilesAtLevel: peopleAtThisLevel.length,
+          totalProfilesProcessed,
+          discoveredSoFar: discoveredPeople.size,
+          status: `Level ${currentLevel}: Analyzing ${peopleAtThisLevel.length} people...`
+        });
+
+        console.log(`Level ${currentLevel}: Examining ${peopleAtThisLevel.length} people`);
+        console.log(`Level ${currentLevel} sample:`, peopleAtThisLevel.slice(0, 3).map(p => p.slice(0, 8)));
+
+        // Get their follow lists
+        const followEvents = await nostr.query([{
+          kinds: [3],
+          authors: peopleAtThisLevel,
+          limit: peopleAtThisLevel.length * 2
+        }], { signal });
+
+        console.log(`Level ${currentLevel}: Got ${followEvents.length} follow list events`);
+
+        // Get latest follow list per person
+        const latestFollowLists = new Map();
+        followEvents.forEach(event => {
+          const existing = latestFollowLists.get(event.pubkey);
+          if (!existing || event.created_at > existing.created_at) {
+            latestFollowLists.set(event.pubkey, event);
+          }
+        });
+
+        totalProfilesProcessed += latestFollowLists.size;
 
         // Process each follow list
-        for (const [author, event] of latestEvents) {
-          const follows = event.tags
+        for (const [authorPubkey, followEvent] of latestFollowLists) {
+          const authorLevel = levelMap.get(authorPubkey) || currentLevel;
+          
+          const follows = followEvent.tags
             .filter(tag => tag[0] === 'p' && tag[1])
             .map(tag => tag[1]);
 
           for (const followedPubkey of follows) {
-            // Skip if this is my own pubkey
+            // Skip self
             if (followedPubkey === user.pubkey) continue;
 
-            // Always add to next level for exploration (even if we follow them or discovered them before)
-            if (level < depth && !nextLevelPeople.has(followedPubkey)) {
-              nextLevelPeople.add(followedPubkey);
+            const nextLevel = authorLevel + 1;
+
+            // Track this person's level (closest to you wins)
+            if (!levelMap.has(followedPubkey) || levelMap.get(followedPubkey)! > nextLevel) {
+              levelMap.set(followedPubkey, nextLevel);
             }
 
-            // Only track as "discovered" if we don't already follow them
+            // Only discover people we don't already follow
             if (myFollows.has(followedPubkey)) continue;
 
-            // Track this as a discovered person (someone I don't follow but others in my network do)
-            if (!discoveredPubkeys.has(followedPubkey)) {
-              discoveredPubkeys.set(followedPubkey, new Map());
+            // Track this discovery
+            if (!discoveredPeople.has(followedPubkey)) {
+              discoveredPeople.set(followedPubkey, new Map());
             }
 
-            const personLevels = discoveredPubkeys.get(followedPubkey)!;
-            if (!personLevels.has(level)) {
-              personLevels.set(level, new Set());
+            const levelConnections = discoveredPeople.get(followedPubkey)!;
+            if (!levelConnections.has(authorLevel)) {
+              levelConnections.set(authorLevel, new Set());
             }
 
-            // Record that 'author' (at current level) follows this discovered person
-            personLevels.get(level)!.add(author);
+            levelConnections.get(authorLevel)!.add(authorPubkey);
 
             // Debug logging
-            if (discoveredPubkeys.size < 10) {
-              console.log(`Level ${level}: ${author.slice(0,8)} follows ${followedPubkey.slice(0,8)}`);
+            if (discoveredPeople.size <= 5) {
+              console.log(`Discovery: Level ${authorLevel} person ${authorPubkey.slice(0, 8)} follows ${followedPubkey.slice(0, 8)}`);
             }
           }
         }
 
-        currentLevelPeople = nextLevelPeople;
-        console.log(`End of level ${level}: Found ${nextLevelPeople.size} people for level ${level + 1}`);
-        if (nextLevelPeople.size > 0) {
-          console.log(`Level ${level + 1} preview:`, Array.from(nextLevelPeople).slice(0, 3).map(p => p.slice(0, 8)));
-        }
+        console.log(`End level ${currentLevel}: Discovered ${discoveredPeople.size} total people so far`);
       }
 
       setProgress({
@@ -156,22 +171,22 @@ export function useNetworkDiscovery(depth: number = 3, limit: number = 200) {
         totalLevels: depth,
         profilesAtLevel: 0,
         totalProfilesProcessed,
-        discoveredSoFar: discoveredPubkeys.size,
+        discoveredSoFar: discoveredPeople.size,
         status: 'Finalizing results...'
       });
 
-      // Convert to results array and sort by score
-      const results: DiscoveryResult[] = Array.from(discoveredPubkeys.entries())
-        .filter(([pubkey]) => !myFollows.has(pubkey)) // Double-check we don't follow them
-        .map(([pubkey, levelMap]) => {
+      // Convert to results
+      const results: DiscoveryResult[] = Array.from(discoveredPeople.entries())
+        .filter(([pubkey]) => !myFollows.has(pubkey)) // Double-check filtering
+        .map(([pubkey, levelConnections]) => {
           const connectionsByLevel: Record<number, string[]> = {};
           const allConnections = new Set<string>();
-
-          for (const [level, connections] of levelMap) {
+          
+          for (const [level, connections] of levelConnections) {
             connectionsByLevel[level] = Array.from(connections);
             connections.forEach(conn => allConnections.add(conn));
           }
-
+          
           return {
             pubkey,
             score: allConnections.size,
@@ -179,24 +194,24 @@ export function useNetworkDiscovery(depth: number = 3, limit: number = 200) {
             connectionsByLevel
           };
         })
-        .sort((a, b) => b.score - a.score) // Sort by highest score first
-        .slice(0, limit); // Apply limit
+        .sort((a, b) => b.score - a.score)
+        .slice(0, limit);
 
-      // Debug logging for first few results
-      console.log('Discovery results sample:', results.slice(0, 5).map(r => ({
+      // Debug final results
+      console.log('Final results sample:', results.slice(0, 5).map(r => ({
         pubkey: r.pubkey.slice(0, 8),
         score: r.score,
-        levels: Object.keys(r.connectionsByLevel).map(l => `L${l}:${r.connectionsByLevel[parseInt(l)].length}`)
+        levels: Object.entries(r.connectionsByLevel).map(([level, conns]) => `L${level}:${conns.length}`)
       })));
 
-      // Count level distribution
-      const levelCounts = { 1: 0, 2: 0, 3: 0, 4: 0 };
+      const levelStats = { 1: 0, 2: 0, 3: 0, 4: 0 };
       results.forEach(r => {
         Object.keys(r.connectionsByLevel).forEach(level => {
-          levelCounts[parseInt(level) as keyof typeof levelCounts]++;
+          const l = parseInt(level);
+          if (l >= 1 && l <= 4) levelStats[l as keyof typeof levelStats]++;
         });
       });
-      console.log('Level distribution:', levelCounts);
+      console.log('Level distribution:', levelStats);
 
       return results;
     },
