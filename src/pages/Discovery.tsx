@@ -122,8 +122,12 @@ const Discovery = () => {
               </Button>
             </div>
 
-            <div className="text-center">
+            <div className="text-center space-y-2">
               <RelaySelector className="inline-flex" />
+              <p className="text-xs text-muted-foreground max-w-2xl mx-auto">
+                💡 If you only see Level 1 connections, try switching to a different relay.
+                Some relays have better coverage of follow lists for network discovery.
+              </p>
             </div>
           </div>
 

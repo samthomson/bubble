@@ -32,7 +32,7 @@ export function useNetworkDiscovery(depth: number = 3, limit: number = 200) {
       }
 
       const signal = AbortSignal.any([c.signal, AbortSignal.timeout(30000)]);
-      
+
       // Reset progress
       setProgress({
         currentLevel: 0,
@@ -69,25 +69,32 @@ export function useNetworkDiscovery(depth: number = 3, limit: number = 200) {
 
       // Track discovered people and WHO follows them (by level)
       const discoveredPeople = new Map<string, Map<number, Set<string>>>();
-      
+
       // Track what level each person is at
       const levelMap = new Map<string, number>();
-      
+
       // Your direct follows are at level 1
       myFollows.forEach(pubkey => levelMap.set(pubkey, 1));
-      
+
       let totalProfilesProcessed = 0;
 
       // Process each level
       for (let currentLevel = 1; currentLevel <= depth; currentLevel++) {
         // Get all people at this level
-        const peopleAtThisLevel = Array.from(levelMap.entries())
+        let peopleAtThisLevel = Array.from(levelMap.entries())
           .filter(([_, level]) => level === currentLevel)
           .map(([pubkey]) => pubkey);
 
         if (peopleAtThisLevel.length === 0) {
           console.log(`No people at level ${currentLevel}, stopping`);
           break;
+        }
+
+        // Limit to prevent overwhelming the relay at deeper levels
+        if (currentLevel > 1 && peopleAtThisLevel.length > 1000) {
+          console.log(`Limiting level ${currentLevel} exploration to 1000 people (from ${peopleAtThisLevel.length})`);
+          // Sort by some criteria and take top 1000 - for now just take first 1000
+          peopleAtThisLevel = peopleAtThisLevel.slice(0, 1000);
         }
 
         setProgress({
@@ -102,12 +109,18 @@ export function useNetworkDiscovery(depth: number = 3, limit: number = 200) {
         console.log(`Level ${currentLevel}: Examining ${peopleAtThisLevel.length} people`);
         console.log(`Level ${currentLevel} sample:`, peopleAtThisLevel.slice(0, 3).map(p => p.slice(0, 8)));
 
-        // Get their follow lists
+        // Get their follow lists - try multiple relays for better coverage
         const followEvents = await nostr.query([{
           kinds: [3],
           authors: peopleAtThisLevel,
           limit: peopleAtThisLevel.length * 2
         }], { signal });
+
+        // If we get very few results, it might be a relay issue
+        if (followEvents.length < peopleAtThisLevel.length * 0.1) {
+          console.log(`⚠️ Low follow list coverage: ${followEvents.length}/${peopleAtThisLevel.length} (${Math.round(followEvents.length/peopleAtThisLevel.length*100)}%)`);
+          console.log('This relay may not have follow lists for discovered users. Try switching relays.');
+        }
 
         console.log(`Level ${currentLevel}: Got ${followEvents.length} follow list events`);
 
@@ -125,7 +138,7 @@ export function useNetworkDiscovery(depth: number = 3, limit: number = 200) {
         // Process each follow list
         for (const [authorPubkey, followEvent] of latestFollowLists) {
           const authorLevel = levelMap.get(authorPubkey) || currentLevel;
-          
+
           const follows = followEvent.tags
             .filter(tag => tag[0] === 'p' && tag[1])
             .map(tag => tag[1]);
@@ -181,12 +194,12 @@ export function useNetworkDiscovery(depth: number = 3, limit: number = 200) {
         .map(([pubkey, levelConnections]) => {
           const connectionsByLevel: Record<number, string[]> = {};
           const allConnections = new Set<string>();
-          
+
           for (const [level, connections] of levelConnections) {
             connectionsByLevel[level] = Array.from(connections);
             connections.forEach(conn => allConnections.add(conn));
           }
-          
+
           return {
             pubkey,
             score: allConnections.size,
