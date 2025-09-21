@@ -9,7 +9,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Badge } from '@/components/ui/badge';
 import { RelaySelector } from '@/components/RelaySelector';
 import { Progress } from '@/components/ui/progress';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Input } from '@/components/ui/input';
 import { Search, Users, Network, RefreshCw, Settings } from 'lucide-react';
 import { useState } from 'react';
 
@@ -95,17 +95,20 @@ const Discovery = () => {
               <div className="flex items-center space-x-2">
                 <Settings className="h-4 w-4" />
                 <span className="text-sm font-medium">Limit:</span>
-                <Select value={limit.toString()} onValueChange={(value) => setLimit(parseInt(value))}>
-                  <SelectTrigger className="w-20">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="50">50</SelectItem>
-                    <SelectItem value="100">100</SelectItem>
-                    <SelectItem value="200">200</SelectItem>
-                    <SelectItem value="500">500</SelectItem>
-                  </SelectContent>
-                </Select>
+                <Input
+                  type="number"
+                  value={limit}
+                  onChange={(e) => {
+                    const value = parseInt(e.target.value);
+                    if (!isNaN(value) && value > 0 && value <= 10000) {
+                      setLimit(value);
+                    }
+                  }}
+                  className="w-20"
+                  min="1"
+                  max="10000"
+                  step="1"
+                />
               </div>
 
               <Button

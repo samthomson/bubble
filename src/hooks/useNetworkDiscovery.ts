@@ -89,7 +89,10 @@ export function useNetworkDiscovery(depth: number = 3, limit: number = 200) {
           limit: currentLevelPeople.size * 2 // Allow for some duplicates/multiple events per author
         }], { signal });
 
-        console.log(`Level ${level}: Queried ${currentLevelPeople.size} people, got ${followEvents.length} follow events`);
+        console.log(`Level ${level}: Querying ${currentLevelPeople.size} people...`);
+        console.log(`Level ${level} sample people:`, Array.from(currentLevelPeople).slice(0, 3).map(p => p.slice(0, 8)));
+
+        console.log(`Level ${level}: Got ${followEvents.length} follow events`);
 
         // Keep only the latest event per author
         const latestEvents = new Map<string, typeof followEvents[0]>();
@@ -110,11 +113,16 @@ export function useNetworkDiscovery(depth: number = 3, limit: number = 200) {
             .map(tag => tag[1]);
 
           for (const followedPubkey of follows) {
-            // Skip if this is someone I already follow directly
-            if (myFollows.has(followedPubkey)) continue;
-
             // Skip if this is my own pubkey
             if (followedPubkey === user.pubkey) continue;
+
+            // Always add to next level for exploration (even if we follow them or discovered them before)
+            if (level < depth && !nextLevelPeople.has(followedPubkey)) {
+              nextLevelPeople.add(followedPubkey);
+            }
+
+            // Only track as "discovered" if we don't already follow them
+            if (myFollows.has(followedPubkey)) continue;
 
             // Track this as a discovered person (someone I don't follow but others in my network do)
             if (!discoveredPubkeys.has(followedPubkey)) {
@@ -133,17 +141,14 @@ export function useNetworkDiscovery(depth: number = 3, limit: number = 200) {
             if (discoveredPubkeys.size < 10) {
               console.log(`Level ${level}: ${author.slice(0,8)} follows ${followedPubkey.slice(0,8)}`);
             }
-
-            // Add this discovered person to the next level for exploration
-            // This means we'll look at who THEY follow in the next iteration
-            if (level < depth && !nextLevelPeople.has(followedPubkey)) {
-              nextLevelPeople.add(followedPubkey);
-            }
           }
         }
 
         currentLevelPeople = nextLevelPeople;
-        console.log(`End of level ${level}: Found ${nextLevelPeople.size} people for next level`);
+        console.log(`End of level ${level}: Found ${nextLevelPeople.size} people for level ${level + 1}`);
+        if (nextLevelPeople.size > 0) {
+          console.log(`Level ${level + 1} preview:`, Array.from(nextLevelPeople).slice(0, 3).map(p => p.slice(0, 8)));
+        }
       }
 
       setProgress({
