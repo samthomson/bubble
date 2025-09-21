@@ -178,10 +178,7 @@ const Discovery = () => {
           {/* Content */}
           {isLoading || isFetching ? (
             <div className="space-y-6">
-              <div className="grid gap-4" style={{
-                gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))',
-                alignItems: 'start'
-              }}>
+              <div className="grid grid-cols-[repeat(auto-fill,minmax(280px,1fr))] gap-4 items-start">
                 {Array.from({ length: 8 }, (_, i) => (
                   <Card key={i}>
                     <CardHeader className="pb-3">
@@ -256,10 +253,7 @@ const Discovery = () => {
               </div>
 
               {/* Results Auto Grid */}
-              <div className="grid gap-4" style={{
-                gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))',
-                alignItems: 'start'
-              }}>
+              <div className="grid grid-cols-[repeat(auto-fill,minmax(280px,1fr))] gap-4 items-start">
                 {discoveries.map((discovery) => (
                   <DiscoveredPerson
                     key={discovery.pubkey}
