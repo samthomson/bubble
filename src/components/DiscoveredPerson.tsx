@@ -8,7 +8,8 @@ import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
-import { Users, ChevronDown } from 'lucide-react';
+import { UserProfileModal } from '@/components/UserProfileModal';
+import { Users, ChevronDown, Eye } from 'lucide-react';
 import { useState } from 'react';
 
 interface DiscoveredPersonProps {
@@ -26,6 +27,7 @@ export function DiscoveredPerson({ pubkey, score, mutualConnections, connections
   const isAlreadyFollowing = useIsFollowing(pubkey);
   const [justFollowed, setJustFollowed] = useState(false);
   const [isExpanded, setIsExpanded] = useState(false);
+  const [showModal, setShowModal] = useState(false);
 
   const metadata = author.data?.metadata;
   const displayName = metadata?.display_name || metadata?.name || genUserName(pubkey);
@@ -126,14 +128,34 @@ export function DiscoveredPerson({ pubkey, score, mutualConnections, connections
           )}
         </Collapsible>
 
-        <Button
-          onClick={handleFollow}
-          disabled={isFollowing || isFollowed || !user}
-          className="w-full"
-          variant={isFollowed ? "outline" : "default"}
-        >
-          {isFollowed ? 'Following' : isFollowing ? 'Following...' : 'Follow'}
-        </Button>
+        <div className="flex space-x-2">
+          <Button
+            onClick={() => setShowModal(true)}
+            variant="outline"
+            className="flex-1"
+          >
+            <Eye className="mr-2 h-4 w-4" />
+            View
+          </Button>
+          <Button
+            onClick={handleFollow}
+            disabled={isFollowing || isFollowed || !user}
+            className="flex-1"
+            variant={isFollowed ? "outline" : "default"}
+          >
+            {isFollowed ? 'Following' : isFollowing ? 'Following...' : 'Follow'}
+          </Button>
+        </div>
+
+        <UserProfileModal
+          pubkey={pubkey}
+          isOpen={showModal}
+          onClose={() => setShowModal(false)}
+          onFollow={() => {
+            setJustFollowed(true);
+            onFollow?.();
+          }}
+        />
       </CardContent>
     </Card>
   );

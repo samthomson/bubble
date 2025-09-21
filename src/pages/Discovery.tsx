@@ -12,6 +12,7 @@ import { Progress } from '@/components/ui/progress';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Search, Users, Network, RefreshCw, Settings } from 'lucide-react';
 import { useState } from 'react';
+import Masonry from 'react-masonry-css';
 
 const Discovery = () => {
   const { user } = useCurrentUser();
@@ -172,35 +173,49 @@ const Discovery = () => {
           {/* Content */}
           {isLoading || isFetching ? (
             <div className="space-y-6">
-              <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-                {Array.from({ length: 6 }, (_, i) => (
-                  <Card key={i}>
-                    <CardHeader className="pb-3">
-                      <div className="flex items-start justify-between">
-                        <div className="flex items-center space-x-3">
-                          <Skeleton className="h-12 w-12 rounded-full" />
-                          <div className="space-y-2">
-                            <Skeleton className="h-4 w-24" />
-                            <Skeleton className="h-3 w-16" />
+              <Masonry
+                breakpointCols={{
+                  default: 4,
+                  1100: 3,
+                  700: 2,
+                  500: 1
+                }}
+                className="flex w-auto -ml-6"
+                columnClassName="pl-6 bg-clip-padding"
+              >
+                {Array.from({ length: 8 }, (_, i) => (
+                  <div key={i} className="mb-6">
+                    <Card>
+                      <CardHeader className="pb-3">
+                        <div className="flex items-start justify-between">
+                          <div className="flex items-center space-x-3">
+                            <Skeleton className="h-12 w-12 rounded-full" />
+                            <div className="space-y-2">
+                              <Skeleton className="h-4 w-24" />
+                              <Skeleton className="h-3 w-16" />
+                            </div>
+                          </div>
+                          <Skeleton className="h-6 w-12" />
+                        </div>
+                      </CardHeader>
+                      <CardContent className="space-y-4">
+                        <Skeleton className={`h-${Math.floor(Math.random() * 5) + 8} w-full`} />
+                        <div className="space-y-2">
+                          <Skeleton className="h-3 w-full" />
+                          <div className="flex space-x-1">
+                            <Skeleton className="h-5 w-16" />
+                            <Skeleton className="h-5 w-12" />
                           </div>
                         </div>
-                        <Skeleton className="h-6 w-12" />
-                      </div>
-                    </CardHeader>
-                    <CardContent className="space-y-4">
-                      <Skeleton className="h-10 w-full" />
-                      <div className="space-y-2">
-                        <Skeleton className="h-3 w-full" />
-                        <div className="flex space-x-1">
-                          <Skeleton className="h-5 w-16" />
-                          <Skeleton className="h-5 w-12" />
+                        <div className="flex space-x-2">
+                          <Skeleton className="h-9 flex-1" />
+                          <Skeleton className="h-9 flex-1" />
                         </div>
-                      </div>
-                      <Skeleton className="h-9 w-full" />
-                    </CardContent>
-                  </Card>
+                      </CardContent>
+                    </Card>
+                  </div>
                 ))}
-              </div>
+              </Masonry>
             </div>
           ) : error ? (
             <Card className="border-destructive">
@@ -243,22 +258,32 @@ const Discovery = () => {
                 )}
               </div>
 
-              {/* Results Grid */}
-              <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+              {/* Results Masonry Grid */}
+              <Masonry
+                breakpointCols={{
+                  default: 4,
+                  1100: 3,
+                  700: 2,
+                  500: 1
+                }}
+                className="flex w-auto -ml-6"
+                columnClassName="pl-6 bg-clip-padding"
+              >
                 {discoveries.map((discovery) => (
-                  <DiscoveredPerson
-                    key={discovery.pubkey}
-                    pubkey={discovery.pubkey}
-                    score={discovery.score}
-                    mutualConnections={discovery.mutualConnections}
-                    connectionsByLevel={discovery.connectionsByLevel}
-                    onFollow={() => {
-                      // Refresh the discoveries after following someone
-                      setTimeout(() => refetch(), 1000);
-                    }}
-                  />
+                  <div key={discovery.pubkey} className="mb-6">
+                    <DiscoveredPerson
+                      pubkey={discovery.pubkey}
+                      score={discovery.score}
+                      mutualConnections={discovery.mutualConnections}
+                      connectionsByLevel={discovery.connectionsByLevel}
+                      onFollow={() => {
+                        // Refresh the discoveries after following someone
+                        setTimeout(() => refetch(), 1000);
+                      }}
+                    />
+                  </div>
                 ))}
-              </div>
+              </Masonry>
             </div>
           )}
         </div>

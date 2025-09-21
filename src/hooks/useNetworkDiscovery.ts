@@ -66,27 +66,27 @@ export function useNetworkDiscovery(depth: number = 3, limit: number = 200) {
 
       // Track all discovered pubkeys and their connection counts by level
       const discoveredPubkeys = new Map<string, Map<number, Set<string>>>(); // pubkey -> level -> Set of people who follow them
-      let currentLevel = new Set(myFollows);
+      let currentLevelPeople = new Set(myFollows); // People whose follow lists we're examining
       let totalProfilesProcessed = 0;
 
       // Process each depth level
       for (let level = 1; level <= depth; level++) {
-        if (currentLevel.size === 0) break;
+        if (currentLevelPeople.size === 0) break;
 
         setProgress({
           currentLevel: level,
           totalLevels: depth,
-          profilesAtLevel: currentLevel.size,
+          profilesAtLevel: currentLevelPeople.size,
           totalProfilesProcessed,
           discoveredSoFar: discoveredPubkeys.size,
-          status: `Analyzing level ${level}: ${currentLevel.size} profiles...`
+          status: `Analyzing level ${level}: ${currentLevelPeople.size} profiles...`
         });
 
         // Get follow lists for all people at current level
         const followEvents = await nostr.query([{
           kinds: [3],
-          authors: Array.from(currentLevel),
-          limit: currentLevel.size * 2 // Allow for some duplicates/multiple events per author
+          authors: Array.from(currentLevelPeople),
+          limit: currentLevelPeople.size * 2 // Allow for some duplicates/multiple events per author
         }], { signal });
 
         // Keep only the latest event per author
@@ -98,7 +98,7 @@ export function useNetworkDiscovery(depth: number = 3, limit: number = 200) {
           }
         }
 
-        const nextLevel = new Set<string>();
+        const nextLevelPeople = new Set<string>(); // People to examine in the next level
         totalProfilesProcessed += latestEvents.size;
 
         // Process each follow list
@@ -114,7 +114,7 @@ export function useNetworkDiscovery(depth: number = 3, limit: number = 200) {
             // Skip if this is my own pubkey
             if (followedPubkey === user.pubkey) continue;
 
-            // Initialize tracking for this person if needed
+            // Track this as a discovered person (someone I don't follow but others in my network do)
             if (!discoveredPubkeys.has(followedPubkey)) {
               discoveredPubkeys.set(followedPubkey, new Map());
             }
@@ -124,16 +124,23 @@ export function useNetworkDiscovery(depth: number = 3, limit: number = 200) {
               personLevels.set(level, new Set());
             }
 
+            // Record that 'author' (at current level) follows this discovered person
             personLevels.get(level)!.add(author);
 
-            // Add to next level if we haven't seen them before and haven't reached max depth
-            if (level < depth && !myFollows.has(followedPubkey)) {
-              nextLevel.add(followedPubkey);
+            // Debug logging
+            if (discoveredPubkeys.size < 5) {
+              console.log(`Level ${level}: ${author.slice(0,8)} follows ${followedPubkey.slice(0,8)}`);
+            }
+
+            // Add this discovered person to the next level for exploration
+            // This means we'll look at who THEY follow in the next iteration
+            if (level < depth) {
+              nextLevelPeople.add(followedPubkey);
             }
           }
         }
 
-        currentLevel = nextLevel;
+        currentLevelPeople = nextLevelPeople;
       }
 
       setProgress({
@@ -165,6 +172,13 @@ export function useNetworkDiscovery(depth: number = 3, limit: number = 200) {
         })
         .sort((a, b) => b.score - a.score) // Sort by highest score first
         .slice(0, limit); // Apply limit
+
+      // Debug logging for first few results
+      console.log('Discovery results sample:', results.slice(0, 3).map(r => ({
+        pubkey: r.pubkey.slice(0, 8),
+        score: r.score,
+        levels: Object.keys(r.connectionsByLevel)
+      })));
 
       return results;
     },
