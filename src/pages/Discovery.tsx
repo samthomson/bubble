@@ -180,7 +180,7 @@ const Discovery = () => {
             <div className="space-y-6">
               <div className="grid gap-4" style={{
                 gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))',
-                gridAutoRows: 'min-content'
+                alignItems: 'start'
               }}>
                 {Array.from({ length: 8 }, (_, i) => (
                   <Card key={i}>
@@ -258,7 +258,7 @@ const Discovery = () => {
               {/* Results Auto Grid */}
               <div className="grid gap-4" style={{
                 gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))',
-                gridAutoRows: 'min-content'
+                alignItems: 'start'
               }}>
                 {discoveries.map((discovery) => (
                   <DiscoveredPerson

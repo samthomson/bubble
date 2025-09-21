@@ -56,7 +56,7 @@ export function DiscoveredPerson({ pubkey, score, mutualConnections, connections
   const displayMutuals = mutualConnections.slice(0, 3);
 
   return (
-    <Card className="hover:shadow-md transition-shadow w-full">
+    <Card className="hover:shadow-md transition-shadow w-full h-fit">
       <CardHeader className="pb-3">
         <div className="flex items-start justify-between gap-2">
           <div className="flex items-center space-x-3 min-w-0 flex-1">
