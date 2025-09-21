@@ -53,23 +53,23 @@ export function DiscoveredPerson({ pubkey, score, mutualConnections, connections
   const displayMutuals = mutualConnections.slice(0, 3);
 
   return (
-    <Card className="hover:shadow-md transition-shadow">
+    <Card className="hover:shadow-md transition-shadow w-full">
       <CardHeader className="pb-3">
-        <div className="flex items-start justify-between">
-          <div className="flex items-center space-x-3">
-            <Avatar className="h-12 w-12">
+        <div className="flex items-start justify-between gap-2">
+          <div className="flex items-center space-x-3 min-w-0 flex-1">
+            <Avatar className="h-12 w-12 flex-shrink-0">
               <AvatarImage src={profileImage} alt={displayName} />
               <AvatarFallback>{displayName.slice(0, 2).toUpperCase()}</AvatarFallback>
             </Avatar>
             <div className="flex-1 min-w-0">
-              <h3 className="font-semibold text-lg truncate">{displayName}</h3>
+              <h3 className="font-semibold text-base truncate" title={displayName}>{displayName}</h3>
               {userName !== displayName && (
-                <p className="text-sm text-muted-foreground truncate">@{userName}</p>
+                <p className="text-xs text-muted-foreground truncate" title={`@${userName}`}>@{userName}</p>
               )}
             </div>
           </div>
-          <div className="flex items-center space-x-2">
-            <Badge variant="secondary" className="flex items-center space-x-1">
+          <div className="flex items-center flex-shrink-0">
+            <Badge variant="secondary" className="flex items-center space-x-1 text-xs">
               <Users className="h-3 w-3" />
               <span>{score}</span>
             </Badge>
@@ -169,21 +169,21 @@ function MutualConnection({ pubkey, showAvatar = false }: { pubkey: string; show
 
   if (showAvatar) {
     return (
-      <div className="flex items-center space-x-1 text-xs">
-        <Avatar className="h-5 w-5">
+      <div className="flex items-center space-x-1 text-xs min-w-0">
+        <Avatar className="h-5 w-5 flex-shrink-0">
           <AvatarImage src={profileImage} alt={displayName} />
           <AvatarFallback className="text-xs">{displayName.slice(0, 1).toUpperCase()}</AvatarFallback>
         </Avatar>
-        <span className="truncate max-w-20">
-          {displayName.length > 15 ? `${displayName.slice(0, 15)}...` : displayName}
+        <span className="truncate" title={displayName}>
+          {displayName.length > 12 ? `${displayName.slice(0, 12)}...` : displayName}
         </span>
       </div>
     );
   }
 
   return (
-    <Badge variant="outline" className="text-xs">
-      {displayName.length > 15 ? `${displayName.slice(0, 15)}...` : displayName}
+    <Badge variant="outline" className="text-xs truncate max-w-20" title={displayName}>
+      {displayName.length > 12 ? `${displayName.slice(0, 12)}...` : displayName}
     </Badge>
   );
 }

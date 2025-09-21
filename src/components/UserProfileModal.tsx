@@ -37,7 +37,7 @@ export function UserProfileModal({ pubkey, isOpen, onClose, onFollow }: UserProf
     queryKey: ['user-notes', pubkey],
     queryFn: async (c) => {
       const signal = AbortSignal.any([c.signal, AbortSignal.timeout(10000)]);
-      
+
       const events = await nostr.query([{
         kinds: [1], // Text notes
         authors: [pubkey],
@@ -85,76 +85,71 @@ export function UserProfileModal({ pubkey, isOpen, onClose, onFollow }: UserProf
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="max-w-2xl max-h-[80vh] p-0">
+      <DialogContent className="max-w-md max-h-[85vh] p-0">
         <div className="flex flex-col h-full">
           {/* Header with banner and profile */}
           <div className="relative">
             {bannerImage && (
-              <div 
+              <div
                 className="h-32 bg-cover bg-center"
                 style={{ backgroundImage: `url(${bannerImage})` }}
               />
             )}
-            <div className={`p-6 ${bannerImage ? '-mt-16 relative z-10' : ''}`}>
-              <div className="flex items-start space-x-4">
-                <Avatar className={`h-16 w-16 ${bannerImage ? 'border-4 border-background' : ''}`}>
+            <div className={`p-4 ${bannerImage ? '-mt-12 relative z-10' : ''}`}>
+              <div className="text-center space-y-3">
+                <Avatar className={`h-20 w-20 mx-auto ${bannerImage ? 'border-4 border-background' : ''}`}>
                   <AvatarImage src={profileImage} alt={displayName} />
                   <AvatarFallback>{displayName.slice(0, 2).toUpperCase()}</AvatarFallback>
                 </Avatar>
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-start justify-between">
-                    <div>
-                      <DialogHeader className="p-0">
-                        <DialogTitle className="text-xl font-bold">{displayName}</DialogTitle>
-                      </DialogHeader>
-                      {userName !== displayName && (
-                        <p className="text-muted-foreground">@{userName}</p>
-                      )}
-                      {nip05 && (
-                        <div className="flex items-center space-x-1 mt-1">
-                          <Badge variant="secondary" className="text-xs">
-                            ✓ {nip05}
-                          </Badge>
-                        </div>
-                      )}
-                    </div>
-                    {user && pubkey !== user.pubkey && (
-                      <Button
-                        onClick={handleFollow}
-                        disabled={isFollowing || isFollowed}
-                        variant={isFollowed ? "outline" : "default"}
-                        size="sm"
-                      >
-                        {isFollowed ? 'Following' : isFollowing ? 'Following...' : 'Follow'}
-                      </Button>
-                    )}
-                  </div>
+                <div>
+                  <DialogHeader className="p-0">
+                    <DialogTitle className="text-xl font-bold truncate">{displayName}</DialogTitle>
+                  </DialogHeader>
+                  {userName !== displayName && (
+                    <p className="text-muted-foreground text-sm truncate">@{userName}</p>
+                  )}
+                  {nip05 && (
+                    <Badge variant="secondary" className="text-xs mt-1">
+                      ✓ {nip05.length > 20 ? `${nip05.slice(0, 20)}...` : nip05}
+                    </Badge>
+                  )}
                 </div>
+                {user && pubkey !== user.pubkey && (
+                  <Button
+                    onClick={handleFollow}
+                    disabled={isFollowing || isFollowed}
+                    variant={isFollowed ? "outline" : "default"}
+                    size="sm"
+                    className="w-full"
+                  >
+                    {isFollowed ? 'Following' : isFollowing ? 'Following...' : 'Follow'}
+                  </Button>
+                )}
               </div>
 
               {/* Bio and metadata */}
-              <div className="mt-4 space-y-3">
+              <div className="mt-4 space-y-3 text-center">
                 {bio && (
-                  <p className="text-sm leading-relaxed">{bio}</p>
+                  <p className="text-sm leading-relaxed text-left">{bio}</p>
                 )}
-                
-                <div className="flex flex-wrap gap-3 text-xs text-muted-foreground">
+
+                <div className="space-y-2">
                   {website && (
-                    <a 
-                      href={website} 
-                      target="_blank" 
+                    <a
+                      href={website}
+                      target="_blank"
                       rel="noopener noreferrer"
-                      className="flex items-center space-x-1 hover:text-foreground transition-colors"
+                      className="flex items-center justify-center space-x-1 text-xs text-muted-foreground hover:text-foreground transition-colors"
                     >
                       <Globe className="h-3 w-3" />
-                      <span>{website.replace(/^https?:\/\//, '')}</span>
+                      <span className="truncate">{website.replace(/^https?:\/\//, '')}</span>
                       <ExternalLink className="h-3 w-3" />
                     </a>
                   )}
                   {lud16 && (
-                    <div className="flex items-center space-x-1">
+                    <div className="flex items-center justify-center space-x-1 text-xs text-muted-foreground">
                       <Zap className="h-3 w-3" />
-                      <span>{lud16}</span>
+                      <span className="truncate">{lud16}</span>
                     </div>
                   )}
                 </div>
@@ -163,9 +158,9 @@ export function UserProfileModal({ pubkey, isOpen, onClose, onFollow }: UserProf
           </div>
 
           {/* Recent Notes */}
-          <div className="flex-1 px-6 pb-6">
-            <h3 className="font-semibold mb-3">Recent Notes</h3>
-            <ScrollArea className="h-64">
+          <div className="flex-1 px-4 pb-4">
+            <h3 className="font-semibold mb-3 text-center">Recent Notes</h3>
+            <ScrollArea className="h-48">
               {notesLoading ? (
                 <div className="space-y-4">
                   {Array.from({ length: 3 }, (_, i) => (

@@ -12,7 +12,6 @@ import { Progress } from '@/components/ui/progress';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Search, Users, Network, RefreshCw, Settings } from 'lucide-react';
 import { useState } from 'react';
-import Masonry from 'react-masonry-css';
 
 const Discovery = () => {
   const { user } = useCurrentUser();
@@ -173,49 +172,41 @@ const Discovery = () => {
           {/* Content */}
           {isLoading || isFetching ? (
             <div className="space-y-6">
-              <Masonry
-                breakpointCols={{
-                  default: 4,
-                  1100: 3,
-                  700: 2,
-                  500: 1
-                }}
-                className="flex w-auto -ml-6"
-                columnClassName="pl-6 bg-clip-padding"
-              >
+              <div className="grid gap-4" style={{
+                gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))',
+                gridAutoRows: 'min-content'
+              }}>
                 {Array.from({ length: 8 }, (_, i) => (
-                  <div key={i} className="mb-6">
-                    <Card>
-                      <CardHeader className="pb-3">
-                        <div className="flex items-start justify-between">
-                          <div className="flex items-center space-x-3">
-                            <Skeleton className="h-12 w-12 rounded-full" />
-                            <div className="space-y-2">
-                              <Skeleton className="h-4 w-24" />
-                              <Skeleton className="h-3 w-16" />
-                            </div>
-                          </div>
-                          <Skeleton className="h-6 w-12" />
-                        </div>
-                      </CardHeader>
-                      <CardContent className="space-y-4">
-                        <Skeleton className={`h-${Math.floor(Math.random() * 5) + 8} w-full`} />
-                        <div className="space-y-2">
-                          <Skeleton className="h-3 w-full" />
-                          <div className="flex space-x-1">
-                            <Skeleton className="h-5 w-16" />
-                            <Skeleton className="h-5 w-12" />
+                  <Card key={i}>
+                    <CardHeader className="pb-3">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="flex items-center space-x-3 min-w-0 flex-1">
+                          <Skeleton className="h-12 w-12 rounded-full flex-shrink-0" />
+                          <div className="space-y-2 flex-1 min-w-0">
+                            <Skeleton className="h-4 w-full" />
+                            <Skeleton className="h-3 w-3/4" />
                           </div>
                         </div>
-                        <div className="flex space-x-2">
-                          <Skeleton className="h-9 flex-1" />
-                          <Skeleton className="h-9 flex-1" />
+                        <Skeleton className="h-6 w-12 flex-shrink-0" />
+                      </div>
+                    </CardHeader>
+                    <CardContent className="space-y-4">
+                      <Skeleton className="h-16 w-full" />
+                      <div className="space-y-2">
+                        <Skeleton className="h-3 w-full" />
+                        <div className="flex space-x-1">
+                          <Skeleton className="h-5 w-16" />
+                          <Skeleton className="h-5 w-12" />
                         </div>
-                      </CardContent>
-                    </Card>
-                  </div>
+                      </div>
+                      <div className="flex space-x-2">
+                        <Skeleton className="h-9 flex-1" />
+                        <Skeleton className="h-9 flex-1" />
+                      </div>
+                    </CardContent>
+                  </Card>
                 ))}
-              </Masonry>
+              </div>
             </div>
           ) : error ? (
             <Card className="border-destructive">
@@ -258,32 +249,25 @@ const Discovery = () => {
                 )}
               </div>
 
-              {/* Results Masonry Grid */}
-              <Masonry
-                breakpointCols={{
-                  default: 4,
-                  1100: 3,
-                  700: 2,
-                  500: 1
-                }}
-                className="flex w-auto -ml-6"
-                columnClassName="pl-6 bg-clip-padding"
-              >
+              {/* Results Auto Grid */}
+              <div className="grid gap-4" style={{
+                gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))',
+                gridAutoRows: 'min-content'
+              }}>
                 {discoveries.map((discovery) => (
-                  <div key={discovery.pubkey} className="mb-6">
-                    <DiscoveredPerson
-                      pubkey={discovery.pubkey}
-                      score={discovery.score}
-                      mutualConnections={discovery.mutualConnections}
-                      connectionsByLevel={discovery.connectionsByLevel}
-                      onFollow={() => {
-                        // Refresh the discoveries after following someone
-                        setTimeout(() => refetch(), 1000);
-                      }}
-                    />
-                  </div>
+                  <DiscoveredPerson
+                    key={discovery.pubkey}
+                    pubkey={discovery.pubkey}
+                    score={discovery.score}
+                    mutualConnections={discovery.mutualConnections}
+                    connectionsByLevel={discovery.connectionsByLevel}
+                    onFollow={() => {
+                      // Refresh the discoveries after following someone
+                      setTimeout(() => refetch(), 1000);
+                    }}
+                  />
                 ))}
-              </Masonry>
+              </div>
             </div>
           )}
         </div>
