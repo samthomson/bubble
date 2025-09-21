@@ -89,6 +89,8 @@ export function useNetworkDiscovery(depth: number = 3, limit: number = 200) {
           limit: currentLevelPeople.size * 2 // Allow for some duplicates/multiple events per author
         }], { signal });
 
+        console.log(`Level ${level}: Queried ${currentLevelPeople.size} people, got ${followEvents.length} follow events`);
+
         // Keep only the latest event per author
         const latestEvents = new Map<string, typeof followEvents[0]>();
         for (const event of followEvents) {
@@ -128,19 +130,20 @@ export function useNetworkDiscovery(depth: number = 3, limit: number = 200) {
             personLevels.get(level)!.add(author);
 
             // Debug logging
-            if (discoveredPubkeys.size < 5) {
+            if (discoveredPubkeys.size < 10) {
               console.log(`Level ${level}: ${author.slice(0,8)} follows ${followedPubkey.slice(0,8)}`);
             }
 
             // Add this discovered person to the next level for exploration
             // This means we'll look at who THEY follow in the next iteration
-            if (level < depth) {
+            if (level < depth && !nextLevelPeople.has(followedPubkey)) {
               nextLevelPeople.add(followedPubkey);
             }
           }
         }
 
         currentLevelPeople = nextLevelPeople;
+        console.log(`End of level ${level}: Found ${nextLevelPeople.size} people for next level`);
       }
 
       setProgress({
@@ -154,6 +157,7 @@ export function useNetworkDiscovery(depth: number = 3, limit: number = 200) {
 
       // Convert to results array and sort by score
       const results: DiscoveryResult[] = Array.from(discoveredPubkeys.entries())
+        .filter(([pubkey]) => !myFollows.has(pubkey)) // Double-check we don't follow them
         .map(([pubkey, levelMap]) => {
           const connectionsByLevel: Record<number, string[]> = {};
           const allConnections = new Set<string>();
@@ -174,11 +178,20 @@ export function useNetworkDiscovery(depth: number = 3, limit: number = 200) {
         .slice(0, limit); // Apply limit
 
       // Debug logging for first few results
-      console.log('Discovery results sample:', results.slice(0, 3).map(r => ({
+      console.log('Discovery results sample:', results.slice(0, 5).map(r => ({
         pubkey: r.pubkey.slice(0, 8),
         score: r.score,
-        levels: Object.keys(r.connectionsByLevel)
+        levels: Object.keys(r.connectionsByLevel).map(l => `L${l}:${r.connectionsByLevel[parseInt(l)].length}`)
       })));
+
+      // Count level distribution
+      const levelCounts = { 1: 0, 2: 0, 3: 0, 4: 0 };
+      results.forEach(r => {
+        Object.keys(r.connectionsByLevel).forEach(level => {
+          levelCounts[parseInt(level) as keyof typeof levelCounts]++;
+        });
+      });
+      console.log('Level distribution:', levelCounts);
 
       return results;
     },

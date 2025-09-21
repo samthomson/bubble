@@ -262,8 +262,8 @@ const Discovery = () => {
                     mutualConnections={discovery.mutualConnections}
                     connectionsByLevel={discovery.connectionsByLevel}
                     onFollow={() => {
-                      // Refresh the discoveries after following someone
-                      setTimeout(() => refetch(), 1000);
+                      // Don't refetch immediately - let user continue browsing
+                      // The follow state will update automatically via the follow hooks
                     }}
                   />
                 ))}

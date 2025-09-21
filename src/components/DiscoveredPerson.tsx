@@ -35,7 +35,10 @@ export function DiscoveredPerson({ pubkey, score, mutualConnections, connections
   const bio = metadata?.about;
   const profileImage = metadata?.picture;
 
-  const handleFollow = () => {
+  const handleFollow = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+
     followUser(pubkey, {
       onSuccess: () => {
         setJustFollowed(true);
@@ -142,6 +145,7 @@ export function DiscoveredPerson({ pubkey, score, mutualConnections, connections
             disabled={isFollowing || isFollowed || !user}
             className="flex-1"
             variant={isFollowed ? "outline" : "default"}
+            type="button"
           >
             {isFollowed ? 'Following' : isFollowing ? 'Following...' : 'Follow'}
           </Button>
